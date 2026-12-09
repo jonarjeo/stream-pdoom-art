@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;background:#000;overflow:hidden;display:block}</style></head><body>
+<iframe id="f" allow="fullscreen"></iframe>
+<script>
+var K='pdoomStreamToken',cur='',tries=0,cameFromStable=false;
+try{cameFromStable=/[#&]s=1/.test(location.hash);}catch(e){}
+function tok(){try{return localStorage.getItem(K)}catch(e){return null}}
+function ok(u){return /^https:\/\/[a-z0-9.-]+\.(serveousercontent\.com|free\.pinggy\.net)$/.test(u)}
+function show(u,tokOverride){
+  if(!ok(u))return;u=u.replace(/\/$/,'');if(u===cur)return;cur=u;
+  var t=tokOverride||tok();var q=/serveousercontent\.com$/.test(u)?'?serveo-skip-browser-warning=true':'';
+  document.getElementById('f').src=u+'/'+q+(cameFromStable?'#s=1':'')+(t?(cameFromStable?'&':'#')+'t='+encodeURIComponent(t):'');
+}
+window.addEventListener('message',function(e){
+  if(!cur||e.origin!==cur)return;var d=e.data||{};
+  if(d.type==='pdoom-save'&&typeof d.token==='string'){try{localStorage.setItem(K,d.token)}catch(x){}}
+  if(d.type==='pdoom-clear'){try{localStorage.removeItem(K)}catch(x){}cur='';show(e.origin)}
+  if(d.type==='pdoom-hop'&&typeof d.url==='string')show(d.url,d.token);
+  if(d.type==='pdoom-down'){cur='';setTimeout(poll,2000)}
+});
+function poll(){fetch('target.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  var u=(j.url||'').replace(/\/$/,'');if(ok(u)&&u!==cur){cur='';show(u)}
+}).catch(function(){});}
+poll();setInterval(poll,15000);
+</script></body></html>
