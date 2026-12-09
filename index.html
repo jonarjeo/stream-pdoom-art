@@ -22,7 +22,7 @@ function attempt(){tries++;
   var u=(j.url||'').replace(/\/$/,'');if(!ok(u))throw 0;
   return probe(u).then(function(alive){if(!alive)throw 0;
    var t=tok();var q=/serveousercontent\.com$/.test(u)?'?serveo-skip-browser-warning=true':'';
-   location.replace(u+'/'+q+(t?'#t='+encodeURIComponent(t):''));});
+   location.replace(u+'/'+q+'#s=1'+(t?'&t='+encodeURIComponent(t):''));});
  }).catch(function(){document.getElementById('m').textContent='The stream is reconnecting...';
   document.getElementById('s').textContent=tries>30?'The screen server looks offline. Try again later.':'Retrying in 10 s (attempt '+tries+')';
   setTimeout(attempt,10000);});}
