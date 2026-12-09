@@ -1,13 +1,30 @@
 <!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
 <title>stream.pdoom.art</title>
 <style>html,body{margin:0;height:100%;background:#0b0d10;color:#e8eaed;font-family:system-ui,sans-serif}
 .c{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;font-size:28px;text-align:center;padding:5vw}
-a{color:#8ab4f8;font-size:24px}</style></head><body><div class="c"><div>Connecting to the live screen...</div>
-<a id="l" href="https://feedab6df32e23ad-94-192-72-2.serveousercontent.com/?serveo-skip-browser-warning=true">Tap here if nothing happens</a></div>
+small{color:#9aa0a6;font-size:20px}</style></head><body><div class="c"><div id="m">Connecting to the live screen...</div><small id="s"></small></div>
 <script>
-var baked="https://feedab6df32e23ad-94-192-72-2.serveousercontent.com";
-function go(u){var t=u.replace(/\/$/,'')+'/';if(/serveousercontent\.com/.test(u))t+='?serveo-skip-browser-warning=true';document.getElementById('l').href=t;location.replace(t);}
-fetch('target.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){go(j.url||baked)}).catch(function(){go(baked)});
-setTimeout(function(){go(baked)},4000);
+// Stable entry point. The live stream runs behind a tunnel whose URL rotates; target.json holds the current one.
+// After a correct PIN the stream hands a session token back here (#save=...) so later visits skip the PIN.
+var K='pdoomStreamToken';
+var h=location.hash;
+try{var sv=h.match(/[#&]save=([^&]+)/);if(sv)localStorage.setItem(K,decodeURIComponent(sv[1]));if(/[#&]clear\b/.test(h))localStorage.removeItem(K);}catch(e){}
+if(h)history.replaceState(null,'',location.pathname);
+function tok(){try{return localStorage.getItem(K)}catch(e){return null}}
+function ok(u){return /^https:\/\/[a-z0-9.-]+\.(serveousercontent\.com|free\.pinggy\.net)$/.test(u)}
+function probe(u){return new Promise(function(res){var done=false,t=setTimeout(function(){if(!done){done=true;res(false)}},7000);
+ fetch(u+'/healthz',{cache:'no-store',mode:'cors'}).then(function(r){if(!done){done=true;clearTimeout(t);res(r.ok)}}).catch(function(){if(!done){done=true;clearTimeout(t);res(false)}})})}
+var tries=0;
+function attempt(){tries++;
+ fetch('target.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  var u=(j.url||'').replace(/\/$/,'');if(!ok(u))throw 0;
+  return probe(u).then(function(alive){if(!alive)throw 0;
+   var t=tok();var q=/serveousercontent\.com$/.test(u)?'?serveo-skip-browser-warning=true':'';
+   location.replace(u+'/'+q+(t?'#t='+encodeURIComponent(t):''));});
+ }).catch(function(){document.getElementById('m').textContent='The stream is reconnecting...';
+  document.getElementById('s').textContent=tries>30?'The screen server looks offline. Try again later.':'Retrying in 10 s (attempt '+tries+')';
+  setTimeout(attempt,10000);});}
+attempt();
 </script></body></html>
